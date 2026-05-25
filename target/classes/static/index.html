@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>智能快递柜管理系统</title>
+    <link rel="icon" href="data:,">
     <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Vue.js -->
@@ -50,6 +51,91 @@
             background-color: #fff3cd;
             border-color: #ffc107;
         }
+        .locker-visual {
+            display: grid;
+            gap: 14px;
+        }
+        .locker-floor {
+            display: grid;
+            grid-template-columns: 72px 1fr;
+            gap: 12px;
+            align-items: stretch;
+        }
+        .locker-floor-label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #495057;
+        }
+        .locker-door-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+            gap: 10px;
+        }
+        .locker-door {
+            min-height: 86px;
+            border: 2px solid #dee2e6;
+            border-radius: 6px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            background: #fff;
+            box-shadow: inset 0 -8px 0 rgba(0, 0, 0, 0.04);
+            transition: transform .15s ease, box-shadow .15s ease;
+        }
+        .locker-door:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08), inset 0 -8px 0 rgba(0, 0, 0, 0.04);
+        }
+        .locker-door-available {
+            border-color: #198754;
+            background: #e9f7ef;
+        }
+        .locker-door-occupied {
+            border-color: #dc3545;
+            background: #fdecee;
+        }
+        .locker-door-maintenance {
+            border-color: #ffc107;
+            background: #fff7df;
+        }
+        .locker-door-code {
+            font-weight: 700;
+            color: #212529;
+        }
+        .locker-door-meta {
+            font-size: 12px;
+            color: #6c757d;
+        }
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 6px;
+        }
+        .status-dot-available {
+            background: #198754;
+        }
+        .status-dot-occupied {
+            background: #dc3545;
+        }
+        .status-dot-maintenance {
+            background: #ffc107;
+        }
+        @media (max-width: 768px) {
+            .locker-floor {
+                grid-template-columns: 1fr;
+            }
+            .locker-floor-label {
+                min-height: 40px;
+            }
+        }
     </style>
 </head>
 <body>
@@ -83,13 +169,13 @@
         <div class="container main-container">
             <!-- 首页 -->
             <div v-if="currentView === 'home'">
-                <h2>欢迎使用智能快递柜管理系统</h2>
+                <h2>智能快递柜运营看板</h2>
                 <div class="row">
                     <div class="col-md-3">
                         <div class="card bg-success text-white">
                             <div class="card-body">
                                 <h5 class="card-title">可用柜格</h5>
-                                <h3>{{ statistics.AVAILABLE || 0 }}</h3>
+                                <h3>{{ statistics.compartmentStats?.AVAILABLE || statistics.AVAILABLE || 0 }}</h3>
                             </div>
                         </div>
                     </div>
@@ -97,7 +183,7 @@
                         <div class="card bg-danger text-white">
                             <div class="card-body">
                                 <h5 class="card-title">占用柜格</h5>
-                                <h3>{{ statistics.OCCUPIED || 0 }}</h3>
+                                <h3>{{ statistics.compartmentStats?.OCCUPIED || statistics.OCCUPIED || 0 }}</h3>
                             </div>
                         </div>
                     </div>
@@ -105,17 +191,117 @@
                         <div class="card bg-warning text-white">
                             <div class="card-body">
                                 <h5 class="card-title">维护柜格</h5>
-                                <h3>{{ statistics.MAINTENANCE || 0 }}</h3>
+                                <h3>{{ statistics.compartmentStats?.MAINTENANCE || statistics.MAINTENANCE || 0 }}</h3>
                             </div>
                         </div>
                     </div>
                     <div class="col-md-3">
                         <div class="card bg-info text-white">
                             <div class="card-body">
-                                <h5 class="card-title">总柜格数</h5>
-                                <h3>{{ statistics.TOTAL || 0 }}</h3>
+                                <h5 class="card-title">柜格使用率</h5>
+                                <h3>{{ statistics.usageRate || 0 }}%</h3>
                             </div>
                         </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-2">
+                        <div class="card">
+                            <div class="card-body">
+                                <h6>今日存件</h6>
+                                <h4>{{ statistics.todayDeposits || 0 }}</h4>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="card">
+                            <div class="card-body">
+                                <h6>今日取件</h6>
+                                <h4>{{ statistics.todayPickups || 0 }}</h4>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="card">
+                            <div class="card-body">
+                                <h6>临期件</h6>
+                                <h4>{{ statistics.expiringSoonPackages || 0 }}</h4>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="card">
+                            <div class="card-body">
+                                <h6>超期件</h6>
+                                <h4>{{ statistics.expiredPackages || 0 }}</h4>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="card">
+                            <div class="card-body">
+                                <h6>异常件</h6>
+                                <h4>{{ statistics.exceptionPackages || 0 }}</h4>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="card">
+                            <div class="card-body">
+                                <h6>总柜格</h6>
+                                <h4>{{ statistics.compartmentStats?.TOTAL || statistics.TOTAL || 0 }}</h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h5>不同尺寸可用柜格</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row text-center">
+                            <div class="col-md-4"><strong>小件柜：</strong>{{ statistics.availableBySize?.SMALL || 0 }}</div>
+                            <div class="col-md-4"><strong>中件柜：</strong>{{ statistics.availableBySize?.MEDIUM || 0 }}</div>
+                            <div class="col-md-4"><strong>大件柜：</strong>{{ statistics.availableBySize?.LARGE || 0 }}</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">实时快递柜状态</h5>
+                        <div class="small text-muted">
+                            最后刷新：{{ lastRefreshTime ? formatDateTime(lastRefreshTime) : '加载中' }}
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex flex-wrap gap-3 mb-3 small">
+                            <span><i class="status-dot status-dot-available"></i>可用</span>
+                            <span><i class="status-dot status-dot-occupied"></i>占用</span>
+                            <span><i class="status-dot status-dot-maintenance"></i>维护</span>
+                        </div>
+                        <div class="locker-visual" v-if="Object.keys(compartmentsByFloor).length > 0">
+                            <div class="locker-floor" v-for="floor in availableFloors" :key="`home-floor-${floor}-${refreshKey}`">
+                                <div class="locker-floor-label">第{{ floor }}层</div>
+                                <div class="locker-door-grid">
+                                    <div v-for="compartment in compartmentsByFloor[floor]"
+                                         :key="`home-door-${compartment.id}-${refreshKey}`"
+                                         class="locker-door"
+                                         :class="getLockerDoorClass(compartment.compartmentStatus)"
+                                         :title="`${compartment.compartmentCode} - ${getCompartmentStatusText(compartment.compartmentStatus)}`">
+                                        <div>
+                                            <div class="locker-door-code">{{ compartment.compartmentCode }}</div>
+                                            <div class="locker-door-meta">{{ getSizeText(compartment.compartmentSize) }}</div>
+                                        </div>
+                                        <div>
+                                            <span class="badge" :class="getCompartmentBadgeClass(compartment.compartmentStatus)">
+                                                {{ getCompartmentStatusText(compartment.compartmentStatus) }}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div v-else class="text-center text-muted py-4">正在加载柜格状态...</div>
                     </div>
                 </div>
             </div>
@@ -329,6 +515,124 @@
             <!-- 管理页面 -->
             <div v-if="currentView === 'management'">
                 <div class="row" v-if="user.isAdmin">
+                    <!-- 智能运营管理卡片 -->
+                    <div class="col-md-12 mb-4">
+                        <div class="card">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h5>包裹生命周期与预警</h5>
+                                <div>
+                                    <button class="btn btn-danger btn-sm me-2" @click="scanExpiredPackages" :disabled="loading">
+                                        {{ loading ? '扫描中...' : '超期扫描' }}
+                                    </button>
+                                    <button class="btn btn-primary btn-sm" @click="loadPackageList">刷新包裹</button>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="row mb-3">
+                                    <div class="col-md-3">
+                                        <select class="form-select" v-model="packageFilter.status">
+                                            <option value="">全部状态</option>
+                                            <option value="DEPOSITED">已存放</option>
+                                            <option value="PICKED_UP">已取走</option>
+                                            <option value="EXPIRED">已过期</option>
+                                            <option value="EXCEPTION">异常件</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-3">
+                                        <input class="form-control" v-model="packageFilter.trackingNumber" placeholder="快递单号">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <input class="form-control" v-model="packageFilter.phone" placeholder="手机号">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <button class="btn btn-outline-primary w-100" @click="loadPackageList">筛选</button>
+                                    </div>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-hover align-middle">
+                                        <thead>
+                                            <tr>
+                                                <th>单号</th>
+                                                <th>收件人</th>
+                                                <th>手机号</th>
+                                                <th>尺寸</th>
+                                                <th>状态</th>
+                                                <th>过期时间</th>
+                                                <th>提醒</th>
+                                                <th>操作</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr v-for="pkg in packageList" :key="pkg.id">
+                                                <td>{{ pkg.trackingNumber }}</td>
+                                                <td>{{ pkg.recipientName }}</td>
+                                                <td>{{ pkg.recipientPhone }}</td>
+                                                <td>{{ getSizeText(pkg.packageSize) }}</td>
+                                                <td><span class="badge" :class="getStatusClass(pkg.packageStatus)">{{ getStatusText(pkg.packageStatus) }}</span></td>
+                                                <td>{{ formatDateTime(pkg.expireTime) }}</td>
+                                                <td>{{ pkg.reminderCount || 0 }}</td>
+                                                <td>
+                                                    <button class="btn btn-sm btn-outline-danger"
+                                                            :disabled="pkg.packageStatus === 'PICKED_UP'"
+                                                            @click="markPackageException(pkg)">
+                                                        异常
+                                                    </button>
+                                                    <button v-if="pkg.packageStatus === 'EXCEPTION'"
+                                                            class="btn btn-sm btn-outline-success ms-1"
+                                                            @click="completePackageException(pkg)">
+                                                        完成
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                            <tr v-if="packageList.length === 0">
+                                                <td colspan="8" class="text-center text-muted">暂无包裹数据</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 通知记录卡片 -->
+                    <div class="col-md-12 mb-4">
+                        <div class="card">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <h5>通知与预警记录</h5>
+                                <button class="btn btn-outline-primary btn-sm" @click="loadNotifications">刷新通知</button>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-striped align-middle">
+                                        <thead>
+                                            <tr>
+                                                <th>类型</th>
+                                                <th>单号</th>
+                                                <th>手机号</th>
+                                                <th>内容</th>
+                                                <th>状态</th>
+                                                <th>发送时间</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr v-for="notice in notificationList" :key="notice.id">
+                                                <td>{{ getNotificationTypeText(notice.notificationType) }}</td>
+                                                <td>{{ notice.trackingNumber }}</td>
+                                                <td>{{ notice.recipientPhone }}</td>
+                                                <td>{{ notice.notificationContent }}</td>
+                                                <td><span class="badge bg-success">{{ notice.sendStatus }}</span></td>
+                                                <td>{{ formatDateTime(notice.sendTime) }}</td>
+                                            </tr>
+                                            <tr v-if="notificationList.length === 0">
+                                                <td colspan="6" class="text-center text-muted">暂无通知记录</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- 密码管理卡片 -->
                     <div class="col-md-12 mb-4">
                         <div class="card">
@@ -631,6 +935,8 @@
     
     <script>
         const { createApp } = Vue;
+        const API_BASE_URL = window.location.protocol === 'file:' ? 'http://localhost:8080' : '';
+        axios.defaults.baseURL = API_BASE_URL;
 
         createApp({
             data() {
@@ -641,8 +947,12 @@
                     messageClass: '',
                     refreshKey: 0, // 用于强制重新渲染
                     statistics: {},
+                    packageList: [],
+                    notificationList: [],
                     companies: [],
                     compartmentsByFloor: {},
+                    lastRefreshTime: null,
+                    refreshTimer: null,
                     queryResult: null,
                     showLoginModal: false,
                     loginPassword: '',
@@ -670,6 +980,11 @@
                         recipientPhone: '',
                         trackingNumber: '',
                         pickupCodeOnly: ''
+                    },
+                    packageFilter: {
+                        status: '',
+                        phone: '',
+                        trackingNumber: ''
                     },
                     // 柜格管理相关
                     showAddCompartmentModal: false,
@@ -706,6 +1021,16 @@
                 await this.loadStatistics();
                 await this.loadCompanies();
                 await this.loadCompartments();
+                if (this.user.isAdmin) {
+                    await this.loadPackageList();
+                    await this.loadNotifications();
+                }
+                this.refreshTimer = setInterval(this.refreshRealtimeData, 15000);
+            },
+            beforeUnmount() {
+                if (this.refreshTimer) {
+                    clearInterval(this.refreshTimer);
+                }
             },
             watch: {
                 // 监听柜格数据变化
@@ -737,10 +1062,12 @@
             methods: {
                 async loadStatistics() {
                     try {
-                        const response = await axios.get('/api/compartments/statistics');
+                        const response = await axios.get('/api/dashboard/overview');
                         this.statistics = response.data.data;
                     } catch (error) {
-                        console.error('加载统计数据失败:', error);
+                        console.error('加载看板数据失败，回退到柜格统计:', error);
+                        const response = await axios.get('/api/compartments/statistics');
+                        this.statistics = response.data.data;
                     }
                 },
                 async getCurrentUser() {
@@ -772,6 +1099,10 @@
                             this.showLoginModal = false;
                             this.loginPassword = '';
                             this.showMessage('登录成功！现在您可以使用管理员功能', 'success');
+                            if (this.user.isAdmin) {
+                                await this.loadPackageList();
+                                await this.loadNotifications();
+                            }
                         } else {
                             this.showMessage(response.data.message || '登录失败', 'error');
                         }
@@ -797,10 +1128,24 @@
                 async loadCompanies() {
                     try {
                         const response = await axios.get('/api/express-companies/active');
-                        this.companies = response.data.data;
+                        const companies = response.data.data || [];
+                        this.companies = companies.length > 0 ? companies : this.getDefaultCompanies();
                     } catch (error) {
                         console.error('加载快递公司失败:', error);
+                        this.companies = this.getDefaultCompanies();
+                        this.showMessage('快递公司接口暂不可用，已加载本地默认公司列表', 'warning');
                     }
+                },
+                getDefaultCompanies() {
+                    return [
+                        { id: 1, companyName: '顺丰速运' },
+                        { id: 2, companyName: '中通快递' },
+                        { id: 3, companyName: '圆通速递' },
+                        { id: 4, companyName: '申通快递' },
+                        { id: 5, companyName: '韵达速递' },
+                        { id: 6, companyName: '京东物流' },
+                        { id: 7, companyName: '百世快递' }
+                    ];
                 },
 
                 async depositPackage() {
@@ -808,10 +1153,15 @@
                     try {
                         const response = await axios.post('/api/packages/deposit', this.depositForm);
                         if (response.data.code === 200) {
-                            this.showMessage('存件成功！取件码：' + response.data.data.pickupCode, 'success');
+                            const pkg = response.data.data;
+                            this.showMessage(`存件成功！取件码：${pkg.pickupCode}，过期时间：${this.formatDateTime(pkg.expireTime)}，通知状态：${pkg.notificationStatus}`, 'success');
                             this.resetDepositForm();
                             await this.loadStatistics();
                             await this.loadCompartments(); // 刷新柜格数据
+                            if (this.user.isAdmin) {
+                                await this.loadPackageList();
+                                await this.loadNotifications();
+                            }
                         } else {
                             this.showMessage(response.data.message || '存件失败', 'error');
                         }
@@ -830,6 +1180,9 @@
                             this.resetPickupForm();
                             await this.loadStatistics();
                             await this.loadCompartments(); // 刷新柜格数据
+                            if (this.user.isAdmin) {
+                                await this.loadPackageList();
+                            }
                         } else {
                             this.showMessage(response.data.message || '取件失败', 'error');
                         }
@@ -944,6 +1297,107 @@
                         this.loading = false;
                     }
                 },
+                async loadPackageList() {
+                    if (!this.user.isAdmin) {
+                        return;
+                    }
+
+                    try {
+                        const response = await axios.get('/api/packages/list', {
+                            params: {
+                                page: 1,
+                                size: 50,
+                                status: this.packageFilter.status || undefined,
+                                phone: this.packageFilter.phone || undefined,
+                                trackingNumber: this.packageFilter.trackingNumber || undefined
+                            }
+                        });
+                        if (response.data.code === 200) {
+                            this.packageList = response.data.data.records || [];
+                        }
+                    } catch (error) {
+                        this.showMessage('加载包裹列表失败：' + (error.response?.data?.message || error.message), 'error');
+                    }
+                },
+                async loadNotifications() {
+                    if (!this.user.isAdmin) {
+                        return;
+                    }
+
+                    try {
+                        const response = await axios.get('/api/notifications/list', {
+                            params: {
+                                page: 1,
+                                size: 30
+                            }
+                        });
+                        if (response.data.code === 200) {
+                            this.notificationList = response.data.data.records || [];
+                        }
+                    } catch (error) {
+                        this.showMessage('加载通知记录失败：' + (error.response?.data?.message || error.message), 'error');
+                    }
+                },
+                async scanExpiredPackages() {
+                    this.loading = true;
+                    try {
+                        const response = await axios.post('/api/packages/scan-expired');
+                        if (response.data.code === 200) {
+                            const data = response.data.data || {};
+                            this.showMessage(`超期扫描完成：超期${data.expiredCount || 0}件，临期提醒${data.warningCount || 0}件`, 'success');
+                            await this.loadStatistics();
+                            await this.loadPackageList();
+                            await this.loadNotifications();
+                        } else {
+                            this.showMessage(response.data.message || '超期扫描失败', 'error');
+                        }
+                    } catch (error) {
+                        this.showMessage('超期扫描失败：' + (error.response?.data?.message || error.message), 'error');
+                    } finally {
+                        this.loading = false;
+                    }
+                },
+                async markPackageException(pkg) {
+                    const reason = prompt('请输入异常原因', pkg.exceptionReason || '包裹滞留或信息异常');
+                    if (!reason) {
+                        return;
+                    }
+
+                    try {
+                        const response = await axios.put(`/api/packages/${pkg.id}/exception`, null, {
+                            params: { reason }
+                        });
+                        if (response.data.code === 200) {
+                            this.showMessage('异常件标记成功', 'success');
+                            await this.loadStatistics();
+                            await this.loadPackageList();
+                            await this.loadNotifications();
+                        } else {
+                            this.showMessage(response.data.message || '异常件标记失败', 'error');
+                        }
+                    } catch (error) {
+                        this.showMessage('异常件标记失败：' + (error.response?.data?.message || error.message), 'error');
+                    }
+                },
+                async completePackageException(pkg) {
+                    const releaseCompartment = confirm('是否释放该异常件占用的柜格？选择“确定”将释放柜格并将包裹视为已处理。');
+                    try {
+                        const response = await axios.put(`/api/packages/${pkg.id}/exception/complete`, null, {
+                            params: { releaseCompartment }
+                        });
+                        if (response.data.code === 200) {
+                            this.showMessage('异常件处理完成', 'success');
+                            await this.loadStatistics();
+                            await this.loadPackageList();
+                            await this.loadNotifications();
+                            await this.loadCompartments();
+                        } else {
+                            this.showMessage(response.data.message || '异常件处理失败', 'error');
+                        }
+                    } catch (error) {
+                        this.showMessage('异常件处理失败：' + (error.response?.data?.message || error.message), 'error');
+                    }
+                },
                 resetDepositForm() {
                     this.depositForm = {
                         trackingNumber: '',
@@ -985,6 +1439,7 @@
                         case 'DEPOSITED': return 'bg-warning text-dark';
                         case 'PICKED_UP': return 'bg-success';
                         case 'EXPIRED': return 'bg-danger';
+                        case 'EXCEPTION': return 'bg-dark';
                         default: return 'bg-secondary';
                     }
                 },
@@ -993,7 +1448,17 @@
                         case 'DEPOSITED': return '已存放';
                         case 'PICKED_UP': return '已取走';
                         case 'EXPIRED': return '已过期';
+                        case 'EXCEPTION': return '异常件';
                         default: return status;
+                    }
+                },
+                getNotificationTypeText(type) {
+                    switch (type) {
+                        case 'DEPOSIT': return '存件通知';
+                        case 'EXPIRING': return '临期提醒';
+                        case 'EXPIRED': return '超期提醒';
+                        case 'EXCEPTION': return '异常通知';
+                        default: return type;
                     }
                 },
                 getCompartmentClass(status) {
@@ -1002,6 +1467,22 @@
                         case 'OCCUPIED': return 'compartment-occupied';
                         case 'MAINTENANCE': return 'compartment-maintenance';
                         default: return '';
+                    }
+                },
+                getLockerDoorClass(status) {
+                    switch (status) {
+                        case 'AVAILABLE': return 'locker-door-available';
+                        case 'OCCUPIED': return 'locker-door-occupied';
+                        case 'MAINTENANCE': return 'locker-door-maintenance';
+                        default: return '';
+                    }
+                },
+                getCompartmentBadgeClass(status) {
+                    switch (status) {
+                        case 'AVAILABLE': return 'bg-success';
+                        case 'OCCUPIED': return 'bg-danger';
+                        case 'MAINTENANCE': return 'bg-warning text-dark';
+                        default: return 'bg-secondary';
                     }
                 },
                 getCompartmentStatusText(status) {
@@ -1034,6 +1515,7 @@
                         
                         this.updateAvailableFloors();
                         this.filterCompartments();
+                        this.lastRefreshTime = new Date();
                         
                         // 再次等待过滤完成
                         await this.$nextTick();
@@ -1042,6 +1524,16 @@
                     } catch (error) {
                         console.error('加载柜格信息失败:', error);
                         this.showMessage('加载柜格数据失败：' + error.message, 'error');
+                    }
+                },
+                async refreshRealtimeData() {
+                    try {
+                        await Promise.all([
+                            this.loadStatistics(),
+                            this.loadCompartments()
+                        ]);
+                    } catch (error) {
+                        console.error('实时刷新失败:', error);
                     }
                 },
                 // 强制刷新柜格数据的方法
@@ -1226,7 +1718,7 @@
                         
                         console.log('API响应:', response.data);
                         
-                        if (response.data.success) {
+                        if (response.data.code === 200) {
                             // 显示成功消息，包含唯一性验证的提示
                             const successMsg = response.data.message || '操作成功';
                             this.showMessage(`✅ ${successMsg}`, 'success');

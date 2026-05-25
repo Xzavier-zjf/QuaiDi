@@ -23,6 +23,14 @@ public interface LockerCompartmentService extends IService<LockerCompartment> {
     LockerCompartment allocateCompartment(String packageSize);
 
     /**
+     * 智能分配柜格，支持按尺寸向上兼容
+     *
+     * @param packageSize 包裹尺寸
+     * @return 分配的柜格
+     */
+    LockerCompartment allocateSmartCompartment(String packageSize);
+
+    /**
      * 释放柜格
      * 
      * @param compartmentId 柜格ID

@@ -1,6 +1,8 @@
 package com.quaidi.smartlocker.controller;
 
 import com.quaidi.smartlocker.annotation.RequireRole;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.quaidi.smartlocker.common.Result;
 import com.quaidi.smartlocker.dto.PackageDepositRequest;
 import com.quaidi.smartlocker.dto.PackagePickupRequest;
@@ -15,6 +17,9 @@ import org.springframework.web.bind.annotation.*;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.validation.Valid;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Map;
 
 /**
  * 快递包裹存取Controller
@@ -158,6 +163,103 @@ public class ExpressPackageController {
         } catch (Exception e) {
             return Result.error(e.getMessage());
         }
+    }
+
+    /**
+     * 管理员分页筛选包裹列表
+     */
+    @RequireRole(UserRole.ADMIN)
+    @GetMapping("/list")
+    public Result<Page<ExpressPackage>> listPackages(@RequestParam(defaultValue = "1") long page,
+                                                     @RequestParam(defaultValue = "10") long size,
+                                                     @RequestParam(required = false) String status,
+                                                     @RequestParam(required = false) String phone,
+                                                     @RequestParam(required = false) String trackingNumber,
+                                                     @RequestParam(required = false) String startDate,
+                                                     @RequestParam(required = false) String endDate) {
+        page = Math.max(page, 1);
+        size = Math.min(Math.max(size, 1), 100);
+        LambdaQueryWrapper<ExpressPackage> wrapper = new LambdaQueryWrapper<>();
+        if (status != null && !status.trim().isEmpty()) {
+            wrapper.eq(ExpressPackage::getPackageStatus, status.trim());
+        }
+        if (phone != null && !phone.trim().isEmpty()) {
+            wrapper.and(w -> w.like(ExpressPackage::getRecipientPhone, phone.trim())
+                    .or()
+                    .like(ExpressPackage::getSenderPhone, phone.trim()));
+        }
+        if (trackingNumber != null && !trackingNumber.trim().isEmpty()) {
+            wrapper.like(ExpressPackage::getTrackingNumber, trackingNumber.trim());
+        }
+        if (startDate != null && !startDate.trim().isEmpty()) {
+            wrapper.ge(ExpressPackage::getDepositTime, LocalDate.parse(startDate).atStartOfDay());
+        }
+        if (endDate != null && !endDate.trim().isEmpty()) {
+            LocalDateTime end = LocalDate.parse(endDate).plusDays(1).atStartOfDay();
+            wrapper.lt(ExpressPackage::getDepositTime, end);
+        }
+        wrapper.orderByDesc(ExpressPackage::getDepositTime);
+        return Result.success(expressPackageService.page(new Page<>(page, size), wrapper));
+    }
+
+    /**
+     * 管理员标记异常件
+     */
+    @RequireRole(UserRole.ADMIN)
+    @PutMapping("/{id}/exception")
+    public Result<ExpressPackage> markException(@PathVariable Long id, @RequestParam String reason,
+                                                HttpServletRequest httpRequest) {
+        ExpressPackage expressPackage = expressPackageService.markException(id, reason);
+        operationLogService.recordLog(
+                "EXCEPTION",
+                "ADMIN",
+                expressPackage.getId(),
+                "PACKAGE",
+                "标记异常件：" + expressPackage.getTrackingNumber() + "，原因：" + reason,
+                "SUCCESS",
+                getClientIp(httpRequest)
+        );
+        return Result.success("异常件标记成功", expressPackage);
+    }
+
+    /**
+     * 管理员完成异常件处理
+     */
+    @RequireRole(UserRole.ADMIN)
+    @PutMapping("/{id}/exception/complete")
+    public Result<ExpressPackage> completeException(@PathVariable Long id,
+                                                    @RequestParam(defaultValue = "true") boolean releaseCompartment,
+                                                    HttpServletRequest httpRequest) {
+        ExpressPackage expressPackage = expressPackageService.completeException(id, releaseCompartment);
+        operationLogService.recordLog(
+                "EXCEPTION_COMPLETE",
+                "ADMIN",
+                expressPackage.getId(),
+                "PACKAGE",
+                "完成异常件处理：" + expressPackage.getTrackingNumber() + "，释放柜格：" + releaseCompartment,
+                "SUCCESS",
+                getClientIp(httpRequest)
+        );
+        return Result.success("异常件处理完成", expressPackage);
+    }
+
+    /**
+     * 管理员触发超期扫描
+     */
+    @RequireRole(UserRole.ADMIN)
+    @PostMapping("/scan-expired")
+    public Result<Map<String, Object>> scanExpired(HttpServletRequest httpRequest) {
+        Map<String, Object> result = expressPackageService.scanExpiredPackages();
+        operationLogService.recordLog(
+                "SCAN_EXPIRED",
+                "ADMIN",
+                null,
+                "PACKAGE",
+                "执行超期扫描，超期：" + result.get("expiredCount") + "，临期：" + result.get("warningCount"),
+                "SUCCESS",
+                getClientIp(httpRequest)
+        );
+        return Result.success("超期扫描完成", result);
     }
 
     /**

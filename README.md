@@ -1,79 +1,55 @@
 # 智能快递柜管理系统
 
-## 项目简介
-
-基于Spring Boot + Vue.js的现代化智能快递柜管理解决方案，实现前后端分离架构。
+基于 Spring Boot、MyBatis-Plus、MySQL 和静态 Vue 3 页面的智能快递柜管理系统。系统覆盖快递存件、取件、查询、柜格维护、超期预警、通知记录、运营看板和实时柜体可视化，适合作为课程设计、毕业设计或小型管理系统原型。
 
 ## 主要功能
 
-- **快递存件**: 支持快递包裹的存放，自动分配柜格并生成取件码
-- **快递取件**: 通过取件码和收件人电话进行身份验证取件
-- **自助查询**: 支持按取件码或快递单号查询包裹信息
-- **系统监控**: 实时监控柜格使用状态和统计信息
-- **柜格管理**: 可视化柜格状态管理界面
+- **智能存件**：录入快递单号、收寄件信息和包裹尺寸，系统自动分配兼容柜格并生成取件码。
+- **智能柜格分配**：小件可用小/中/大柜，中件可用中/大柜，大件仅用大柜；柜格占用使用条件更新，避免并发抢占同一柜格。
+- **快递取件**：通过取件码和收件人电话验证身份，取件成功后自动释放柜格。
+- **自助查询**：支持按取件码+手机号查询，也支持按快递单号查询。
+- **运营看板**：展示柜格使用率、今日存件、今日取件、临期件、超期件、异常件和尺寸余量。
+- **实时柜体可视化**：首页按楼层展示快递柜门状态，区分可用、占用、维护，并每 15 秒刷新。
+- **包裹生命周期管理**：支持已存放、已取走、已过期、异常件状态；管理员可标记异常件并完成处理。
+- **超期预警与通知记录**：管理员可触发超期扫描，系统模拟存件通知、临期提醒、超期提醒和异常通知。
+- **柜格管理**：管理员可新增、编辑、删除柜格，支持筛选和批量维护状态调整。
 
 ## 技术栈
 
 ### 后端
-- **框架**: Spring Boot 2.7.17
-- **ORM**: MyBatis-Plus 3.5.2
-- **数据库**: MySQL 8.0
-- **连接池**: Druid
-- **API文档**: Knife4j (Swagger3)
-- **工具类**: Hutool
+
+- Spring Boot 2.7.17
+- MyBatis-Plus 3.5.2
+- MySQL 8.0
+- Druid 数据源
+- Hutool
 
 ### 前端
-- **框架**: Vue.js 3
-- **UI库**: Bootstrap 5.1.3
-- **HTTP客户端**: Axios
 
-## 项目结构
+- Vue 3 CDN 版
+- Bootstrap 5.1.3
+- Axios
+- 静态单页：`src/main/resources/static/index.html`
 
-```
-QuaiDi/
-├── src/main/java/com/quaidi/smartlocker/
-│   ├── SmartLockerApplication.java          # 应用启动类
-│   ├── common/                              # 通用类
-│   │   ├── Result.java                      # 统一响应结果
-│   │   └── ResultCode.java                  # 响应状态码
-│   ├── config/                              # 配置类
-│   │   ├── CorsConfig.java                  # 跨域配置
-│   │   ├── GlobalExceptionHandler.java     # 全局异常处理
-│   │   ├── Knife4jConfig.java              # API文档配置
-│   │   └── MybatisPlusConfig.java           # MyBatis-Plus配置
-│   ├── controller/                          # 控制器
-│   │   ├── ExpressCompanyController.java   # 快递公司管理
-│   │   ├── ExpressPackageController.java   # 快递包裹管理
-│   │   └── LockerCompartmentController.java # 柜格管理
-│   ├── dto/                                 # 数据传输对象
-│   │   ├── PackageDepositRequest.java      # 存件请求
-│   │   └── PackagePickupRequest.java       # 取件请求
-│   ├── entity/                              # 实体类
-│   │   ├── BaseEntity.java                 # 基础实体
-│   │   ├── ExpressCompany.java             # 快递公司
-│   │   ├── ExpressPackage.java             # 快递包裹
-│   │   ├── LockerCompartment.java          # 智能柜格
-│   │   └── OperationLog.java               # 操作日志
-│   ├── mapper/                              # 数据访问层
-│   │   ├── ExpressCompanyMapper.java
-│   │   ├── ExpressPackageMapper.java
-│   │   ├── LockerCompartmentMapper.java
-│   │   └── OperationLogMapper.java
-│   ├── service/                             # 业务逻辑层
-│   │   ├── impl/                            # 实现类
-│   │   ├── ExpressCompanyService.java
-│   │   ├── ExpressPackageService.java
-│   │   ├── LockerCompartmentService.java
-│   │   └── OperationLogService.java
-│   └── util/                                # 工具类
-│       └── PickupCodeUtil.java              # 取件码生成工具
-├── src/main/resources/
-│   ├── application.yml                      # 主配置文件
-│   ├── application-dev.yml                  # 开发环境配置
-│   ├── application-prod.yml                 # 生产环境配置
-│   ├── db/schema.sql                        # 数据库初始化脚本
-│   └── static/index.html                    # 前端页面
-└── pom.xml                                  # Maven配置
+## 目录结构
+
+```text
+src/main/java/com/quaidi/smartlocker/
+├── controller/        # REST 接口
+├── dto/               # 请求对象
+├── entity/            # 实体类
+├── mapper/            # MyBatis-Plus Mapper
+├── service/           # 业务服务
+├── config/            # Web、CORS、MyBatis 配置
+└── util/              # 工具类
+
+src/main/resources/
+├── application.yml
+├── application-dev.yml
+├── db/
+│   ├── schema.sql                 # 新库完整初始化脚本
+│   └── upgrade-smart-locker.sql   # 旧库升级脚本
+└── static/index.html
 ```
 
 ## 快速开始
@@ -84,88 +60,123 @@ QuaiDi/
 - Maven 3.6+
 - MySQL 8.0+
 
-### 安装步骤
+### 1. 配置数据库连接
 
-1. **克隆项目**
-   ```bash
-   git clone <repository-url>
-   cd QuaiDi
-   ```
+默认开发环境配置在 `src/main/resources/application-dev.yml`：
 
-2. **创建数据库**
-   ```sql
-   CREATE DATABASE smart_locker DEFAULT CHARSET utf8mb4 COLLATE utf8mb4_unicode_ci;
-   ```
-
-3. **导入数据库表结构**
-   ```bash
-   mysql -u root -p smart_locker < src/main/resources/db/schema.sql
-   ```
-
-4. **配置数据库连接**
-   
-   修改 `src/main/resources/application-dev.yml` 中的数据库配置：
-   ```yaml
-   spring:
-     datasource:
-       url: jdbc:mysql://localhost:3306/smart_locker?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai
-       username: root
-       password: 你的密码
-   ```
-
-5. **启动应用**
-   ```bash
-   mvn spring-boot:run -Dspring-boot.run.profiles=dev
-   ```
-
-6. **访问应用**
-   - 前端界面: http://localhost:8080
-   - API文档: http://localhost:8080/api/doc.html
-
-## API接口
-
-### 快递公司管理
-- `GET /api/express-companies/active` - 获取所有启用的快递公司
-- `GET /api/express-companies/all` - 获取所有快递公司
-
-### 柜格管理
-- `GET /api/compartments/all` - 获取所有柜格
-- `GET /api/compartments/by-floor` - 按楼层获取柜格
-- `GET /api/compartments/statistics` - 获取柜格状态统计
-
-### 快递包裹管理
-- `POST /api/packages/deposit` - 存放快递包裹
-- `POST /api/packages/pickup` - 取件
-- `GET /api/packages/query` - 根据取件码查询包裹
-- `GET /api/packages/track/{trackingNumber}` - 根据快递单号查询包裹
-
-## 数据库设计
-
-### 主要表结构
-
-- **express_company**: 快递公司信息
-- **locker_compartment**: 智能柜格信息
-- **express_package**: 快递包裹信息
-- **operation_log**: 操作日志记录
-
-详细的表结构请参考 `src/main/resources/db/schema.sql`
-
-## 开发说明
-
-### 代码规范
-- 使用标准的Java命名规范
-- 所有公共方法需要添加注释
-- 统一使用UTF-8编码
-
-### 测试
-```bash
-# 运行所有测试
-mvn test
-
-# 运行特定测试
-mvn test -Dtest="PickupCodeUtilTest"
+```yaml
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/smart_locker?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: root
+    password: 123456
 ```
 
-## 许可证
+如本机密码不同，请先修改该文件。
 
-本项目采用 MIT 许可证。
+### 2. 初始化数据库
+
+如果是第一次创建数据库，执行完整脚本：
+
+```bash
+mysql -u root -p < src/main/resources/db/schema.sql
+```
+
+如果你已经导入过旧版数据库，只需要执行升级脚本：
+
+```bash
+mysql -u root -p smart_locker < src/main/resources/db/upgrade-smart-locker.sql
+```
+
+PowerShell 不支持 Bash 风格的 `<` 重定向时，可使用：
+
+```powershell
+Get-Content src\main\resources\db\upgrade-smart-locker.sql | mysql --default-character-set=utf8mb4 -u root -p smart_locker
+```
+
+### 3. 启动项目
+
+```bash
+mvn spring-boot:run
+```
+
+或先打包再运行：
+
+```bash
+mvn package
+java -jar target/smart-express-locker-1.0.0.jar
+```
+
+### 4. 访问系统
+
+请通过 HTTP 地址访问：
+
+- 前端页面：[http://127.0.0.1:8080](http://127.0.0.1:8080)
+- 后端接口示例：[http://127.0.0.1:8080/api/express-companies/active](http://127.0.0.1:8080/api/express-companies/active)
+
+不要直接打开 `src/main/resources/static/index.html` 的 `file:///...` 路径，否则浏览器会把 `/api/...` 解析成文件路径并触发 CORS 错误。页面已做本地文件兜底，但推荐始终通过 Spring Boot 服务访问。
+
+## 默认账号
+
+管理员登录：
+
+```text
+用户名：admin
+密码：admin123
+```
+
+如果你在页面中修改过管理员密码，请以数据库中的新密码为准。`schema.sql` 中默认密码使用 `PasswordUtil.simpleEncrypt("admin123")` 生成。
+
+## 主要接口
+
+### 快递公司
+
+- `GET /api/express-companies/active`：获取启用快递公司
+- `GET /api/express-companies/all`：获取全部快递公司
+
+### 柜格
+
+- `GET /api/compartments/all`：获取所有柜格
+- `GET /api/compartments/by-floor`：按楼层获取柜格
+- `GET /api/compartments/statistics`：柜格状态统计
+- `POST /api/compartments`：新增柜格，管理员
+- `PUT /api/compartments/{id}`：更新柜格，管理员
+- `PUT /api/compartments/batch-status`：批量更新柜格状态，管理员
+
+### 包裹
+
+- `POST /api/packages/deposit`：存件
+- `POST /api/packages/pickup`：取件
+- `GET /api/packages/query`：按取件码和手机号查询
+- `GET /api/packages/track/{trackingNumber}`：按快递单号查询
+- `GET /api/packages/list`：管理员筛选包裹列表
+- `POST /api/packages/scan-expired`：管理员超期扫描
+- `PUT /api/packages/{id}/exception`：管理员标记异常件
+- `PUT /api/packages/{id}/exception/complete`：管理员完成异常件处理
+
+### 看板与通知
+
+- `GET /api/dashboard/overview`：运营看板统计
+- `GET /api/notifications/list`：通知记录列表，管理员
+
+## 测试
+
+```bash
+mvn test
+```
+
+当前测试覆盖：
+
+- 取件码生成与格式校验
+- 智能柜格尺寸兼容策略
+- 并发抢占柜格时的条件占用重试
+
+## 开发注意
+
+- `target/`、`.idea/`、`.vscode/`、`.playwright-cli/` 等本地构建和工具产物已加入 `.gitignore`。
+- 如果仓库历史中已经跟踪了 `target/` 或 IDE 文件，仅新增 `.gitignore` 不会自动取消跟踪，需要单独从索引中移除。
+- 本项目的通知为系统内模拟通知，不接入真实短信平台或硬件开锁设备。
+
+## 需求分析
+
+完整需求分析见 [REQUIREMENTS.md](REQUIREMENTS.md)。

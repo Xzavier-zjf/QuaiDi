@@ -70,10 +70,34 @@ public class ExpressPackage extends BaseEntity {
     private Long compartmentId;
 
     /**
-     * 包裹状态：DEPOSITED-已存放，PICKED_UP-已取走，EXPIRED-已过期
+     * 包裹尺寸：SMALL/MEDIUM/LARGE
+     */
+    @TableField("package_size")
+    private String packageSize;
+
+    /**
+     * 包裹状态：DEPOSITED-已存放，PICKED_UP-已取走，EXPIRED-已过期，EXCEPTION-异常件
      */
     @TableField("package_status")
     private String packageStatus;
+
+    /**
+     * 通知状态：PENDING-待通知，SENT-已通知，FAILED-通知失败
+     */
+    @TableField("notification_status")
+    private String notificationStatus;
+
+    /**
+     * 提醒次数
+     */
+    @TableField("reminder_count")
+    private Integer reminderCount;
+
+    /**
+     * 异常原因
+     */
+    @TableField("exception_reason")
+    private String exceptionReason;
 
     /**
      * 存放时间
@@ -169,12 +193,44 @@ public class ExpressPackage extends BaseEntity {
         this.compartmentId = compartmentId;
     }
 
+    public String getPackageSize() {
+        return packageSize;
+    }
+
+    public void setPackageSize(String packageSize) {
+        this.packageSize = packageSize;
+    }
+
     public String getPackageStatus() {
         return packageStatus;
     }
 
     public void setPackageStatus(String packageStatus) {
         this.packageStatus = packageStatus;
+    }
+
+    public String getNotificationStatus() {
+        return notificationStatus;
+    }
+
+    public void setNotificationStatus(String notificationStatus) {
+        this.notificationStatus = notificationStatus;
+    }
+
+    public Integer getReminderCount() {
+        return reminderCount;
+    }
+
+    public void setReminderCount(Integer reminderCount) {
+        this.reminderCount = reminderCount;
+    }
+
+    public String getExceptionReason() {
+        return exceptionReason;
+    }
+
+    public void setExceptionReason(String exceptionReason) {
+        this.exceptionReason = exceptionReason;
     }
 
     public LocalDateTime getDepositTime() {

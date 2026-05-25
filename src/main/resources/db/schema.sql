@@ -43,7 +43,11 @@ CREATE TABLE express_package (
     recipient_address VARCHAR(200) COMMENT '收件人地址',
     express_company_id BIGINT NOT NULL COMMENT '快递公司ID',
     compartment_id BIGINT COMMENT '柜格ID',
-    package_status VARCHAR(20) DEFAULT 'DEPOSITED' COMMENT '包裹状态：DEPOSITED-已存放，PICKED_UP-已取走，EXPIRED-已过期',
+    package_size VARCHAR(20) NOT NULL DEFAULT 'MEDIUM' COMMENT '包裹尺寸：SMALL-小件，MEDIUM-中件，LARGE-大件',
+    package_status VARCHAR(20) DEFAULT 'DEPOSITED' COMMENT '包裹状态：DEPOSITED-已存放，PICKED_UP-已取走，EXPIRED-已过期，EXCEPTION-异常件',
+    notification_status VARCHAR(20) DEFAULT 'PENDING' COMMENT '通知状态：PENDING-待通知，SENT-已通知，FAILED-通知失败',
+    reminder_count INT DEFAULT 0 COMMENT '提醒次数',
+    exception_reason VARCHAR(200) COMMENT '异常原因',
     deposit_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '存放时间',
     pickup_time DATETIME COMMENT '取件时间',
     expire_time DATETIME COMMENT '过期时间',
@@ -53,6 +57,22 @@ CREATE TABLE express_package (
     FOREIGN KEY (express_company_id) REFERENCES express_company(id),
     FOREIGN KEY (compartment_id) REFERENCES locker_compartment(id)
 ) COMMENT='快递包裹表';
+
+-- 通知与预警记录表
+CREATE TABLE notification_record (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT COMMENT '主键ID',
+    package_id BIGINT COMMENT '包裹ID',
+    tracking_number VARCHAR(100) COMMENT '快递单号',
+    recipient_phone VARCHAR(20) COMMENT '收件人电话',
+    notification_type VARCHAR(30) NOT NULL COMMENT '通知类型：DEPOSIT-存件通知，EXPIRING-临期提醒，EXPIRED-超期提醒，EXCEPTION-异常通知',
+    notification_content VARCHAR(300) NOT NULL COMMENT '通知内容',
+    send_status VARCHAR(20) DEFAULT 'SENT' COMMENT '发送状态：SENT-已发送，FAILED-失败',
+    send_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '发送时间',
+    create_time DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    update_time DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+    deleted TINYINT DEFAULT 0 COMMENT '逻辑删除：0-未删除，1-已删除',
+    FOREIGN KEY (package_id) REFERENCES express_package(id)
+) COMMENT='通知与预警记录表';
 
 -- 操作日志表
 CREATE TABLE operation_log (
@@ -121,12 +141,21 @@ INSERT INTO locker_compartment (compartment_code, compartment_size, locker_id, f
 ('L001-14', 'SMALL', 'L001', 3, 4),
 ('L001-15', 'SMALL', 'L001', 3, 5);
 
--- 插入一些测试包裹数据
-INSERT INTO express_package (tracking_number, pickup_code, sender_name, sender_phone, recipient_name, recipient_phone, recipient_address, express_company_id, compartment_id, expire_time) VALUES
-('SF1234567890', '123456', '张三', '13800138001', '李四', '13800138002', '北京市朝阳区测试地址1号', 1, 1, DATE_ADD(NOW(), INTERVAL 3 DAY)),
-('ZTO9876543210', '789012', '王五', '13800138003', '赵六', '13800138004', '上海市浦东新区测试地址2号', 2, 6, DATE_ADD(NOW(), INTERVAL 3 DAY)),
-('YTO5555666677', '456789', '钱七', '13800138005', '孙八', '13800138006', '广州市天河区测试地址3号', 3, 11, DATE_ADD(NOW(), INTERVAL 3 DAY));
+-- 模拟真实运行状态：占用柜格、维护柜格
+UPDATE locker_compartment SET compartment_status = 'OCCUPIED' WHERE id IN (1, 6, 11);
+UPDATE locker_compartment SET compartment_status = 'MAINTENANCE' WHERE id IN (2, 12);
 
--- 插入默认管理员账号（密码：admin123，使用MD5加密）
+-- 插入一些测试包裹数据
+INSERT INTO express_package (tracking_number, pickup_code, sender_name, sender_phone, recipient_name, recipient_phone, recipient_address, express_company_id, compartment_id, package_size, package_status, notification_status, reminder_count, expire_time) VALUES
+('SF1234567890', '123456', '张三', '13800138001', '李四', '13800138002', '北京市朝阳区测试地址1号', 1, 1, 'LARGE', 'DEPOSITED', 'SENT', 0, DATE_ADD(NOW(), INTERVAL 3 DAY)),
+('ZTO9876543210', '789012', '王五', '13800138003', '赵六', '13800138004', '上海市浦东新区测试地址2号', 2, 6, 'MEDIUM', 'DEPOSITED', 'SENT', 1, DATE_ADD(NOW(), INTERVAL 12 HOUR)),
+('YTO5555666677', '456789', '钱七', '13800138005', '孙八', '13800138006', '广州市天河区测试地址3号', 3, 11, 'SMALL', 'EXPIRED', 'SENT', 2, DATE_SUB(NOW(), INTERVAL 1 DAY));
+
+INSERT INTO notification_record (package_id, tracking_number, recipient_phone, notification_type, notification_content, send_status, send_time) VALUES
+(1, 'SF1234567890', '13800138002', 'DEPOSIT', '您的快递已存入柜格L001-01，取件码：123456', 'SENT', NOW()),
+(2, 'ZTO9876543210', '13800138004', 'EXPIRING', '您的快递将在24小时内到期，请及时取件，取件码：789012', 'SENT', NOW()),
+(3, 'YTO5555666677', '13800138006', 'EXPIRED', '您的快递已超期，请尽快联系管理员处理，单号：YTO5555666677', 'SENT', NOW());
+
+-- 插入默认管理员账号（密码：admin123，使用PasswordUtil.simpleEncrypt加密）
 INSERT INTO sys_admin (username, password, real_name, email, status) VALUES
-('admin', '482c811da5d5b4bc6d497ffa98491e38', '系统管理员', 'admin@smartlocker.com', 1);
+('admin', 'e6daa3a137939da5cc63e4aa1741976f', '系统管理员', 'admin@smartlocker.com', 1);

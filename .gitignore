@@ -1,0 +1,31 @@
+# Build outputs
+target/
+*.class
+*.jar
+*.war
+*.ear
+
+# IDE files
+.idea/
+.vscode/
+*.iml
+
+# Test and browser automation artifacts
+.playwright-cli/
+playwright-report/
+test-results/
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+*.bak
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Environment overrides
+.env
+.env.*
+!.env.example

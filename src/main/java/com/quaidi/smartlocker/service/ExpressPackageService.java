@@ -5,6 +5,8 @@ import com.quaidi.smartlocker.dto.PackageDepositRequest;
 import com.quaidi.smartlocker.dto.PackagePickupRequest;
 import com.quaidi.smartlocker.entity.ExpressPackage;
 
+import java.util.Map;
+
 /**
  * 快递包裹Service接口
  * 
@@ -53,4 +55,36 @@ public interface ExpressPackageService extends IService<ExpressPackage> {
      * @return 包裹信息
      */
     ExpressPackage getByPickupCode(String pickupCode);
+
+    /**
+     * 扫描并标记超期包裹
+     *
+     * @return 本次扫描处理结果
+     */
+    Map<String, Object> scanExpiredPackages();
+
+    /**
+     * 标记异常件
+     *
+     * @param id 包裹ID
+     * @param reason 异常原因
+     * @return 包裹信息
+     */
+    ExpressPackage markException(Long id, String reason);
+
+    /**
+     * 完成异常件处理，可选择释放柜格
+     *
+     * @param id 包裹ID
+     * @param releaseCompartment 是否释放柜格
+     * @return 包裹信息
+     */
+    ExpressPackage completeException(Long id, boolean releaseCompartment);
+
+    /**
+     * 获取运营看板统计
+     *
+     * @return 看板数据
+     */
+    Map<String, Object> getDashboardOverview();
 }

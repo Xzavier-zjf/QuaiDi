@@ -9,6 +9,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,14 +31,41 @@ public class LockerCompartmentServiceImpl extends ServiceImpl<LockerCompartmentM
     @Override
     @Transactional
     public LockerCompartment allocateCompartment(String packageSize) {
-        // 查找可用的柜格
-        LockerCompartment compartment = lockerCompartmentMapper.findAvailableCompartmentBySize(packageSize);
-        if (compartment != null) {
-            // 更新柜格状态为占用
-            compartment.setCompartmentStatus("OCCUPIED");
-            lockerCompartmentMapper.updateById(compartment);
+        return allocateSmartCompartment(packageSize);
+    }
+
+    @Override
+    @Transactional
+    public LockerCompartment allocateSmartCompartment(String packageSize) {
+        List<String> candidateSizes = getCompatibleSizes(packageSize);
+        if (candidateSizes.isEmpty()) {
+            throw new RuntimeException("不支持的包裹尺寸：" + packageSize);
         }
-        return compartment;
+
+        for (int attempt = 0; attempt < 3; attempt++) {
+            LockerCompartment compartment = lockerCompartmentMapper.findBestAvailableCompartment(candidateSizes);
+            if (compartment == null) {
+                return null;
+            }
+            if (lockerCompartmentMapper.occupyIfAvailable(compartment.getId()) > 0) {
+                compartment.setCompartmentStatus("OCCUPIED");
+                return compartment;
+            }
+        }
+        return null;
+    }
+
+    private List<String> getCompatibleSizes(String packageSize) {
+        if ("SMALL".equals(packageSize)) {
+            return Arrays.asList("SMALL", "MEDIUM", "LARGE");
+        }
+        if ("MEDIUM".equals(packageSize)) {
+            return Arrays.asList("MEDIUM", "LARGE");
+        }
+        if ("LARGE".equals(packageSize)) {
+            return Arrays.asList("LARGE");
+        }
+        return new ArrayList<>();
     }
 
     @Override
